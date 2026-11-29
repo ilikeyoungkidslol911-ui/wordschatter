@@ -86,7 +86,7 @@ function render() {
 }
 
 function home() {
-  if (view === 'home') return `<h2>Write the funniest sentence. Win the votes.</h2>
+  if (view === 'home') return `<h2>Make something funny, and get points.</h2>
   <button class="primary" onclick="go('create')">Create party</button>
   <button onclick="go('join')">Join with a code</button>`;
   const joining = mode === 'join';
