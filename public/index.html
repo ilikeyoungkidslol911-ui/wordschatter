@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordsChatter.io</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>">
+<style>
+:root{--bg:#ece8ff;--ink:#1b1740;--card:#fff;--pink:#ff5c8a;--yellow:#ffd23f;--mint:#2ec4b6;--muted:#6d68a0;--line:#d6d0f5}
+@media(prefers-color-scheme:dark){:root{--bg:#15112e;--ink:#f1eeff;--card:#231d4a;--muted:#a49fd6;--line:#3a3270}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;display:flex;justify-content:center;padding:16px}
+#app{width:100%;max-width:440px}
+h1{font-size:2.3rem;margin:.2em 0;letter-spacing:-.03em;text-align:center}
+h1 span{color:var(--pink)}
+h2{margin:.2em 0 .6em;font-size:1.25rem}
+.phone{background:var(--card);border:3px solid var(--ink);border-radius:34px;padding:22px 18px;box-shadow:0 8px 0 var(--ink)}
+.phone::before{content:"";display:block;width:60px;height:6px;border-radius:3px;background:var(--line);margin:-8px auto 16px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);margin:6px 0}
+textarea{resize:none;height:96px}
+button{border:2px solid var(--ink);background:var(--yellow);color:#1b1740;padding:12px 16px;border-radius:14px;font-weight:700;cursor:pointer;width:100%;margin:6px 0}
+button.pink{background:var(--pink);color:#fff}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.code{font-size:2.6rem;font-weight:800;letter-spacing:.25em;text-align:center;background:var(--bg);border-radius:16px;padding:6px 0 6px .25em;margin:6px 0}
+.muted{color:var(--muted);font-size:.9rem}
+.player{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.card{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin:8px 0}
+.card.sel{border-color:var(--pink);background:var(--card);box-shadow:0 0 0 3px var(--pink)}
+.card b{font-size:1.05rem;word-break:break-all}
+.pts{float:right;background:var(--ink);color:var(--bg);border-radius:12px;padding:2px 10px;font-weight:800}
+.bubble{background:var(--bg);border-radius:18px;padding:14px;margin:8px 0;width:100%;text-align:left;border:2px solid var(--line);font-weight:500}
+.timer{text-align:center;font-size:1.8rem;font-weight:800}
+.err{color:#fff;background:var(--pink);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
+.win{color:var(--pink);font-weight:800}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const app = document.getElementById('app');
+let view = 'home', mode = '', pendingName = '', pendingCode = '';
+let S = null, selected = null, err = '', sentenceDraft = '', lastPhase = '', lastRound = 0, joined = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const me = () => S.players.find(p => p.id === S.you);
+const isHost = () => S.host === S.you;
+
+socket.on('state', s => {
+  if (s.phase !== lastPhase || s.round !== lastRound) { selected = null; sentenceDraft = ''; lastPhase = s.phase; lastRound = s.round; }
+  S = s; err = ''; render();
+});
+socket.on('err', m => { err = m; render(); });
+
+
+function render() {
+  const keep = document.activeElement;
+  const keepId = keep && keep.id, keepPos = keep && keep.selectionStart;
+  let html = '<h1>Words<span>Chatter</span>.io</h1>';
+  if (err) html += `<div class="err" role="alert">${esc(err)}</div>`;
+  html += '<div class="phone">' + (S ? screen() : home()) + '</div>';
+  app.innerHTML = html;
+  const t = document.getElementById('sentence'); if (t) t.value = sentenceDraft;
+  if (keepId) { const el = document.getElementById(keepId); if (el) { el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+}
+
+function home() {
+  if (view === 'home') return `<h2>Make people laugh with big words.</h2>
+  <button class="pink" onclick="go('create')">Create party</button>
+  <button onclick="go('join')">Join with a code</button>`;
+  const joining = mode === 'join';
+  return `<h2>${joining ? 'Join a party' : 'New party'}</h2>
+  ${joining ? `<input id="code" maxlength="4" placeholder="Party code" value="${esc(pendingCode)}" oninput="pendingCode=this.value.toUpperCase()" style="text-transform:uppercase;text-align:center;letter-spacing:.2em" autocomplete="off">` : ''}
+  <input id="name" maxlength="14" placeholder="Enter your name" value="${esc(pendingName)}" oninput="pendingName=this.value" autocomplete="off">
+  <button class="pink" onclick="enter()">${joining ? 'Join party' : 'Create party'}</button>
+  <button class="ghost" onclick="view='home';err='';render()">Back</button>`;
+}
+function go(m) { mode = m; view = 'name'; err = ''; render(); }
+function enter() {
+  const name = pendingName.trim();
+  if (!name) { err = 'Type your name first.'; return render(); }
+  if (mode === 'create') socket.emit('create', name);
+  else socket.emit('join', { code: pendingCode, name });
+}
+function copyLink(btn) {
+  const link = location.origin + '/?code=' + S.code;
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => btn.textContent = 'Copied!').catch(() => btn.textContent = link);
+}
+
+function screen() {
+  return ({ lobby, play, vote, results, final })[S.phase]();
+}
+
+function lobby() {
+  const st = S.settings, h = isHost();
+  const opt = (arr, v, fmt = x => x) => arr.map(x => `<option value="${x}" ${x == v ? 'selected' : ''}>${fmt(x)}</option>`).join('');
+  const field = (label, id, arr, v, fmt) => `<label class="muted">${label}<select id="${id}" ${h ? '' : 'disabled'} onchange="pushSettings()">${opt(arr, v, fmt)}</select></label>`;
+  return `<p class="muted" style="text-align:center;margin:0">Party code. Share it!</p>
+  <div class="code">${S.code}</div>
+  <button class="ghost" onclick="copyLink(this)">Copy invite link</button>
+  <h2>Players (${S.players.length})</h2>
+  ${S.players.map(p => `<div class="player"><span>${esc(p.name)}${p.id === S.you ? ' (you)' : ''}</span><span>${p.id === S.host ? '👑' : ''}</span></div>`).join('')}
+  <h2 style="margin-top:16px">Settings ${h ? '' : '<span class="muted">(host picks)</span>'}</h2>
+  ${field('Rounds', 'set-rounds', [1,2,3,4,5,6,7,8,9,10], st.rounds)}
+  ${field('Round timer', 'set-timer', [15,30,45,60], st.timer, x => x === 60 ? '1m' : x + 's')}
+  ${field('Point limit (hardest card)', 'set-limit', [1,2,3,4,5], st.limit, x => x + (x === 1 ? ' point' : ' points'))}
+  ${h ? `<button class="pink" onclick="socket.emit('start')" ${S.players.length < 2 ? 'disabled' : ''}>Start game</button>` : '<p class="muted" style="text-align:center">Waiting for the host to start…</p>'}`;
+}
+function pushSettings() {
+  socket.emit('settings', { rounds: document.getElementById('set-rounds').value, timer: document.getElementById('set-timer').value, limit: document.getElementById('set-limit').value });
+}
+
+function play() {
+  const done = me().submitted;
+  const cards = (S.cards || []).map((c, i) => `<button class="card ${selected === i ? 'sel' : ''}" ${done ? 'disabled' : ''} onclick="selected=${i};render()"><span class="pts">${c.pts}</span><b>${esc(c.word)}</b></button>`).join('');
+  return `<p class="muted" style="margin:0">Round ${S.round} of ${S.settings.rounds}</p>
+  <div class="timer" id="timer"></div>
+  <p class="muted">Pick a card, then write the funniest sentence using a <b>similar</b> word. Don't use the word itself!</p>
+  ${cards}
+  ${done ? `<p class="win">Sentence locked in. Waiting for others (${S.players.filter(p => p.submitted).length}/${S.players.length})…</p>` :
+  `<textarea id="sentence" maxlength="140" placeholder="${selected === null ? 'Pick a card first…' : 'Write something hilarious…'}" ${selected === null ? 'disabled' : ''} oninput="sentenceDraft=this.value"></textarea>
+   <button class="pink" ${selected === null ? 'disabled' : ''} onclick="socket.emit('submit',{cardIndex:selected,sentence:sentenceDraft})">Submit sentence</button>`}`;
+}
+
+function vote() {
+  const done = me().voted;
+  return `<h2>Vote for the funniest</h2><div class="timer" id="timer"></div>
+  ${S.entries.map(e => e.id === S.you
+    ? `<div class="bubble muted">${esc(e.sentence)}<br><small>(yours, can't vote)</small></div>`
+    : `<button class="bubble" ${done ? 'disabled' : ''} onclick="socket.emit('vote','${e.id}')">${esc(e.sentence)}</button>`).join('')}
+  ${done ? '<p class="win">Vote cast. Waiting for others…</p>' : ''}`;
+}
+
+function board() {
+  return [...S.players].sort((a, b) => b.score - a.score).map((p, i) => `<div class="player"><span>${i + 1}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join('');
+}
+
+function results() {
+  const r = S.results;
+  return `<h2>Round ${S.round} results</h2>
+  ${r.length ? r.map(x => `<div class="bubble"><b>${esc(x.name)}</b> <span class="muted">(${esc(x.word)}, ${x.pts}pt × ${x.votes} vote${x.votes === 1 ? '' : 's'})</span><br>${esc(x.sentence)}<br><span class="win">+${x.gained}</span></div>`).join('') : '<p class="muted">Not enough sentences to vote on this round.</p>'}
+  <h2>Scoreboard</h2>${board()}
+  <p class="muted" style="text-align:center">${S.round >= S.settings.rounds ? 'Final results next…' : 'Next round starting…'}</p>`;
+}
+
+function final() {
+  const top = [...S.players].sort((a, b) => b.score - a.score)[0];
+  return `<h2>🏆 ${esc(top.name)} wins!</h2>${board()}
+  ${isHost() ? `<button class="pink" onclick="socket.emit('again')">Back to lobby</button>` : '<p class="muted" style="text-align:center">Waiting for the host…</p>'}`;
+}
+
+const q = new URLSearchParams(location.search).get('code');
+if (q) { mode = 'join'; pendingCode = q.toUpperCase().slice(0, 4); view = 'name'; }
+render();
+
+setInterval(() => {
+  const t = document.getElementById('timer');
+  if (t && S && S.deadline) t.textContent = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)) + 's';
+}, 250);
+</script>
+</body>
+</html>
