@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071033">
+<title>WordsChatter.io</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2218%22 fill=%22%2304060f%22/><path d=%22M14 20h36v20H34l-9 8v-8h-11z%22 fill=%22%233d63ff%22/></svg>">
+<style>
+:root{--bg:#071033;--black:#04060f;--bub:#14265f;--blue:#3d63ff;--text:#e4ebff;--dim:#8c9bcf;--line:#1f2d6b;--field:#080f2b;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:28px 14px 48px;line-height:1.35}
+#app{width:100%;max-width:420px}
+.phone{background:var(--black);border:1px solid var(--line);border-radius:38px;overflow:hidden}
+.status{display:flex;justify-content:space-between;align-items:baseline;padding:18px 22px 12px;font-size:.85rem;color:var(--dim)}
+.status b{color:var(--text);font-weight:600}
+.status span{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);min-width:2ch;text-align:right}
+.progress{height:3px;background:var(--line)}
+.progress i{display:block;height:100%;background:var(--blue);transform-origin:left;transition:transform .25s linear}
+.body{padding:20px 22px 26px}
+.big{font-size:2.2rem;line-height:1.02;letter-spacing:-.035em;font-weight:700;margin:4px 0 14px}
+.sub{font-size:1.15rem;font-weight:650;letter-spacing:-.01em;margin:0 0 12px}
+.dim{color:var(--dim);font-size:.92rem}
+input,select,textarea,button{font:inherit;color:var(--text)}
+input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);margin:5px 0;transition:border-color .2s var(--ease)}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);transition:border-color .2s var(--ease)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+textarea{resize:none;height:92px}
+:disabled{opacity:.45}
+button{display:block;width:100%;border:1px solid var(--line);background:transparent;padding:13px 16px;border-radius:12px;font-weight:600;cursor:pointer;margin:8px 0;transition:background .2s var(--ease),border-color .2s var(--ease),transform .1s}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:not-allowed}
+button.primary{background:var(--blue);border-color:var(--blue)}
+button.primary:hover:not(:disabled){background:#5578ff}
+button.link{display:inline;width:auto;border:0;padding:0;margin:4px 0 0;color:var(--dim);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+button.link:hover:not(:disabled){color:var(--text)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.code{font-size:3.2rem;font-weight:700;letter-spacing:.14em;line-height:1;margin:4px 0 6px}
+.label{font-weight:650;margin:22px 0 4px}
+.line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border:0}
+.set{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.set:last-of-type{border:0}
+.hint{font-size:.8rem;color:var(--dim)}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:12px 14px;margin:7px 0;border-radius:10px;background:var(--field);transition:background .25s var(--ease),border-color .25s var(--ease),transform .1s}
+.tile .n{font-size:2rem;font-weight:700;line-height:1;width:1.1ch;color:var(--dim);transition:color .25s var(--ease)}
+.tile .w{font-weight:600;word-break:break-all;line-height:1.15}
+.tile.sel{background:var(--blue);border-color:var(--blue)}
+.tile.sel .n{color:#fff}
+.who{font-size:.8rem;color:var(--dim);margin:14px 0 3px 4px}
+.who b{color:var(--text);font-weight:600}
+.gain{color:#8fb0ff;font-weight:700}
+.msg{display:block;width:auto;max-width:90%;text-align:left;background:var(--bub);border:0;padding:11px 14px;border-radius:18px 18px 18px 4px;margin:7px 0;font-weight:500;line-height:1.4;transition:background .2s var(--ease),transform .1s}
+button.msg:hover:not(:disabled){background:#1b3180;border:0}
+.msg.me{background:var(--blue);margin-left:auto;border-radius:18px 18px 4px 18px}
+.hand{position:relative;height:200px;margin:40px 0 0}
+.hand .card{position:absolute;bottom:0;width:37%;aspect-ratio:5/7;margin:0;padding:0;border:0;border-radius:14px;background:#dfe7ff;color:#0a1233;transform-origin:50% 130%;box-shadow:0 8px 20px rgba(0,0,0,.55);transition:transform .4s var(--ease),box-shadow .3s var(--ease),opacity .3s}
+.hand .card.c0{left:0;transform:rotate(-9deg) translateY(12px)}
+.hand .card.c1{left:31.5%;transform:rotate(0) translateY(0)}
+.hand .card.c2{left:63%;transform:rotate(9deg) translateY(12px)}
+.hand .card.used{transform:translateY(-30px) rotate(0) scale(1.07);z-index:5;box-shadow:0 0 0 3px var(--blue),0 18px 32px rgba(0,0,0,.6)}
+.cn{position:absolute;font-size:1.25rem;font-weight:800;line-height:1;color:var(--blue)}
+.cn.tl{top:9px;left:11px}
+.cn.br{bottom:9px;right:11px;transform:rotate(180deg)}
+.cw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 12px;font-weight:700;letter-spacing:-.02em;line-height:1.1;word-break:break-all}
+.rung{display:flex;align-items:center;gap:14px;text-align:left;padding:9px 14px;margin:5px 0;border-radius:10px;background:var(--field);transition:background .25s var(--ease),border-color .25s var(--ease)}
+.rung .n{font-size:1.4rem;font-weight:700;width:1.7ch;color:var(--dim);line-height:1;transition:color .25s var(--ease)}
+.rung .w{font-weight:600;word-break:break-all;line-height:1.15;font-size:.95rem}
+.rung.sel{background:var(--blue);border-color:var(--blue)}
+.rung.sel .n{color:#fff}
+.rung.sel:disabled{opacity:1}
+.rung:disabled:not(.sel){opacity:.4}
+.compose{background:var(--field);border:1px solid var(--line);border-radius:20px;padding:10px 12px;margin-top:10px;transition:border-color .25s var(--ease)}
+.compose:focus-within{border-color:var(--blue)}
+.chip{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--dim);max-height:0;opacity:0;overflow:hidden;transition:max-height .35s var(--ease),opacity .3s,margin .35s}
+.chip.on{max-height:34px;opacity:1;margin-bottom:6px}
+.chip b{background:var(--blue);color:#fff;border-radius:8px;padding:2px 10px;font-weight:600;word-break:break-all;font-size:.85rem}
+.compose .row{display:flex;gap:8px;align-items:flex-end}
+.compose textarea{border:0;background:transparent;height:58px;margin:0;padding:4px 2px}
+.compose textarea:focus{border:0}
+button.send{width:40px;height:40px;flex:none;border-radius:50%;padding:0;margin:0;background:var(--blue);border-color:var(--blue);display:flex;align-items:center;justify-content:center}
+button.send svg{width:18px;height:18px}
+.score{margin:12px 0}
+.score div{display:flex;justify-content:space-between}
+.meter{height:4px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);transform-origin:left;animation:grow .8s var(--ease) both}
+.err{border-left:3px solid #ff5a5f;padding:2px 0 2px 10px;margin:0 0 14px;color:#ffb3b5;font-weight:500;animation:rise .3s var(--ease)}
+.screen.enter>*{animation:rise .45s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const app = document.getElementById('app');
+let view = 'home', mode = '', pendingName = '', pendingCode = '';
+let S = null, selected = null, err = '', sentenceDraft = '', lastPhase = '', lastRound = 0, renderedKey = '';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const me = () => S.players.find(p => p.id === S.you);
+const isHost = () => S.host === S.you;
+
+socket.on('state', s => {
+  const same = s.phase === lastPhase && s.round === lastRound;
+  s.total = same && S && S.total ? S.total : (s.deadline ? s.deadline - Date.now() : 0);
+  if (!same) { selected = null; sentenceDraft = ''; lastPhase = s.phase; lastRound = s.round; }
+  S = s; err = ''; render();
+});
+socket.on('err', m => { err = m; render(); });
+
+function render() {
+  const keep = document.activeElement;
+  const keepId = keep && keep.id, keepPos = keep && keep.selectionStart;
+  const key = S ? S.phase + ':' + S.round : 'v:' + view;
+  const enter = key !== renderedKey; renderedKey = key;
+  const timed = S && (S.phase === 'play' || S.phase === 'vote');
+  const right = !S ? '' : S.phase === 'lobby' ? S.code : timed ? '<span id="timer"></span>' : S.phase === 'final' ? 'Final' : 'Round ' + S.round;
+  app.innerHTML = `<div class="phone"><div class="status"><b>WordsChatter.io</b><span>${timed ? '<span id="timer"></span>' : right}</span></div>
+  <div class="progress">${timed ? '<i id="bar"></i>' : ''}</div>
+  <div class="body">${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="screen ${enter ? 'enter' : ''}">${S ? screen() : home()}</div></div></div>`;
+  if (enter) [...app.querySelector('.screen').children].forEach((el, i) => el.style.animationDelay = Math.min(i * 45, 400) + 'ms');
+  const t = document.getElementById('sentence'); if (t) t.value = sentenceDraft;
+  if (keepId) { const el = document.getElementById(keepId); if (el) { el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+  tick();
+}
+
+function home() {
+  if (view === 'home') return `<div class="big">Hard words.<br>Funny sentences.</div>
+  <p class="dim" style="margin:0 0 22px">Pick a hard word and write a funny sentence using a synonym instead. Add your bonus cards for extra points, then the group votes.</p>
+  <button class="primary" onclick="go('create')">Create party</button>
+  <button onclick="go('join')">Join with a code</button>`;
+  const joining = mode === 'join';
+  return `<div class="big">${joining ? 'Join a party' : 'New party'}</div>
+  ${joining ? `<input id="code" maxlength="4" placeholder="Party code" value="${esc(pendingCode)}" oninput="pendingCode=this.value.toUpperCase()" style="text-transform:uppercase;letter-spacing:.2em" autocomplete="off">` : ''}
+  <input id="name" maxlength="14" placeholder="Your name" value="${esc(pendingName)}" oninput="pendingName=this.value" autocomplete="off">
+  <button class="primary" onclick="enter()" style="margin-top:14px">${joining ? 'Join party' : 'Create party'}</button>
+  <button class="link" onclick="view='home';err='';render()">Back</button>`;
+}
+function go(m) { mode = m; view = 'name'; err = ''; render(); }
+function enter() {
+  const name = pendingName.trim();
+  if (!name) { err = 'Enter your name first.'; return render(); }
+  if (mode === 'create') socket.emit('create', name);
+  else socket.emit('join', { code: pendingCode, name });
+}
+function copyLink(btn) {
+  const link = location.origin + '/?code=' + S.code;
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => btn.textContent = 'Copied').catch(() => btn.textContent = link);
+}
+
+function screen() { return ({ lobby, play, vote, results, final })[S.phase](); }
+
+function lobby() {
+  const st = S.settings, h = isHost();
+  const opt = (arr, v, fmt = x => x) => arr.map(x => `<option value="${x}" ${x == v ? 'selected' : ''}>${fmt(x)}</option>`).join('');
+  const row = (label, hint, id, arr, v, fmt) => `<div class="set"><div><div>${label}</div><div class="hint">${hint}</div></div><select id="${id}" ${h ? '' : 'disabled'} onchange="pushSettings()">${opt(arr, v, fmt)}</select></div>`;
+  return `<div class="dim">Party code</div>
+  <div class="code">${S.code}</div>
+  <button class="link" onclick="copyLink(this)">Copy invite link</button>
+  <div class="label">Players (${S.players.length})</div>
+  <div>${S.players.map(p => `<div class="line"><span>${esc(p.name)}${p.id === S.you ? ' (you)' : ''}</span><span class="dim">${p.id === S.host ? 'Host' : ''}</span></div>`).join('')}</div>
+  <div class="label">Settings${h ? '' : ' <span class="dim" style="font-weight:400">(set by host)</span>'}</div>
+  <div>
+  ${row('Rounds', 'How many rounds to play', 'set-rounds', [1,2,3,4,5,6,7,8,9,10], st.rounds)}
+  ${row('Round timer', 'Time to write a sentence', 'set-timer', [15,30,45,60], st.timer, x => x === 60 ? '1m' : x + 's')}
+  ${row('Words per round', 'Words on the phone, worth 1 point up to this many', 'set-words', [1,2,3,4,5,6,7,8,9,10], st.words, x => x + (x === 1 ? ' word' : ' words'))}
+  ${row('Card point limit', 'Hardest bonus card you can be dealt', 'set-cards', [1,2,3,4,5], st.cards, x => x + (x === 1 ? ' pt' : ' pts'))}
+  </div>
+  ${h ? `<button class="primary" onclick="socket.emit('start')" ${S.players.length < 2 ? 'disabled' : ''} style="margin-top:16px">Start game</button>${S.players.length < 2 ? '<p class="dim" style="margin:0">You need at least 2 players.</p>' : ''}` : '<p class="dim">Waiting for the host to start.</p>'}`;
+}
+function pushSettings() {
+  const v = id => document.getElementById(id).value;
+  socket.emit('settings', { rounds: v('set-rounds'), timer: v('set-timer'), words: v('set-words'), cards: v('set-cards') });
+}
+
+function fs(w) { const n = w.length; return n <= 7 ? '1.25rem' : n <= 10 ? '1.02rem' : n <= 13 ? '.86rem' : n <= 18 ? '.66rem' : n <= 30 ? '.54rem' : '.46rem'; }
+const used = w => new RegExp('\\b' + w + '\\b', 'i').test(sentenceDraft);
+const bonus = () => (S.cards || []).reduce((a, c) => a + (used(c.word) ? c.pts : 0), 0);
+function play() {
+  const done = me().submitted, words = S.words || [], cards = S.cards || [];
+  const pick = selected !== null ? words[selected] : null;
+  const ladder = words.map((w, i) => `<button class="rung ${selected === i ? 'sel' : ''}" ${done ? 'disabled' : ''} onclick="pickWord(${i})"><span class="n">${w.pts}</span><span class="w">${esc(w.word)}</span></button>`).join('');
+  const hand = cards.map((c, i) => `<div class="card c${i} ${used(c.word) ? 'used' : ''}"><span class="cn tl">${c.pts}</span><span class="cw" style="font-size:${fs(c.word)}">${esc(c.word)}</span><span class="cn br">${c.pts}</span></div>`).join('');
+  return `<div class="dim">Round ${S.round} of ${S.settings.rounds}</div>
+  <div class="sub" style="margin-top:4px">Pick a word</div>
+  <p class="dim" style="margin:0 0 6px">Write a sentence using a synonym of it. The word itself is blocked. Harder words are worth more.</p>
+  <div>${ladder}</div>
+  ${done ? `<div class="who">You</div><div class="msg me">${esc(sentenceDraft)}</div><p class="gain">Submitted. Waiting for the others (${S.players.filter(p => p.submitted).length}/${S.players.length}).</p>` :
+  `<div class="compose"><div class="chip ${pick ? 'on' : ''}" id="chip">Replacing <b id="chipw">${pick ? esc(pick.word) : ''}</b> <span id="chipp">${pick ? pick.pts + (pick.pts === 1 ? ' pt' : ' pts') : ''}</span> <span id="chipb" class="gain">${bonus() ? '+' + bonus() + ' bonus' : ''}</span></div>
+   <div class="row"><textarea id="sentence" maxlength="140" placeholder="${pick ? 'Write your sentence' : 'Pick a word first'}" ${pick ? '' : 'disabled'} oninput="onDraft(this.value)"></textarea>
+   <button class="send" id="submit" aria-label="Submit sentence" ${pick ? '' : 'disabled'} onclick="socket.emit('submit',{wordIndex:selected,sentence:sentenceDraft})"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>`}
+  <div class="label">Bonus cards</div>
+  <p class="dim" style="margin:0">Optional. Use a card's exact word in your sentence to add its points.</p>
+  <div class="hand">${hand}</div>`;
+}
+function pickWord(i) {
+  selected = i;
+  document.querySelectorAll('.rung').forEach((c, k) => c.classList.toggle('sel', k === i));
+  const w = S.words[i];
+  document.getElementById('chipw').textContent = w.word;
+  document.getElementById('chipp').textContent = w.pts + (w.pts === 1 ? ' pt' : ' pts');
+  document.getElementById('chip').classList.add('on');
+  const t = document.getElementById('sentence'); if (t) { t.disabled = false; t.placeholder = 'Write your sentence'; t.focus(); }
+  const b = document.getElementById('submit'); if (b) b.disabled = false;
+}
+function onDraft(v) {
+  sentenceDraft = v;
+  document.querySelectorAll('.hand .card').forEach((el, i) => el.classList.toggle('used', used(S.cards[i].word)));
+  const e = document.getElementById('chipb'); if (e) e.textContent = bonus() ? '+' + bonus() + ' bonus' : '';
+}
+
+function vote() {
+  const done = me().voted;
+  return `<div class="sub">Vote for the funniest</div>
+  <div>${S.entries.map(e => e.id === S.you
+    ? `<div class="msg me" style="opacity:.6">${esc(e.sentence)}</div><div class="hint" style="text-align:right">Yours. You can't vote for it.</div>`
+    : `<button class="msg" ${done ? 'disabled' : ''} onclick="socket.emit('vote','${e.id}')">${esc(e.sentence)}</button>`).join('')}</div>
+  ${done ? '<p class="gain">Vote cast. Waiting for the others.</p>' : ''}`;
+}
+
+function board() {
+  const sorted = [...S.players].sort((a, b) => b.score - a.score), max = Math.max(1, sorted[0].score);
+  return sorted.map(p => `<div class="score"><div><span>${esc(p.name)}</span><b>${p.score}</b></div><div class="meter"><i style="width:${p.score / max * 100}%"></i></div></div>`).join('');
+}
+
+function results() {
+  const r = S.results;
+  return `<div class="sub">Round ${S.round} results</div>
+  ${r.length ? r.map((x, i) => `<div class="who"><b>${esc(x.name)}</b> replaced "${esc(x.word)}" (${x.pts}${x.bonus ? ' + ' + x.bonus + ' bonus' : ''} pts x ${x.votes} vote${x.votes === 1 ? '' : 's'}) <span class="gain">+${x.gained}</span></div><div class="msg ${i === 0 && x.gained > 0 ? 'me' : ''}">${esc(x.sentence)}</div>`).join('') : '<p class="dim">Not enough sentences to vote on this round.</p>'}
+  <div class="label">Scores</div>${board()}
+  <p class="dim">${S.finalNext ? 'Final results next.' : 'Next round starting.'}</p>`;
+}
+
+function final() {
+  const top = [...S.players].sort((a, b) => b.score - a.score)[0];
+  return `<div class="big">${esc(top.name)} wins</div>${board()}
+  ${isHost() ? `<button class="primary" onclick="socket.emit('again')">Back to lobby</button>` : '<p class="dim">Waiting for the host.</p>'}`;
+}
+
+function tick() {
+  if (!S || !S.deadline) return;
+  const left = Math.max(0, S.deadline - Date.now());
+  const t = document.getElementById('timer'); if (t) t.textContent = Math.ceil(left / 1000) + 's';
+  const b = document.getElementById('bar'); if (b && S.total) b.style.transform = `scaleX(${Math.min(1, left / S.total)})`;
+}
+setInterval(tick, 250);
+
+const q = new URLSearchParams(location.search).get('code');
+if (q) { mode = 'join'; pendingCode = q.toUpperCase().slice(0, 4); view = 'name'; }
+render();
+</script>
+</body>
+</html>
